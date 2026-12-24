@@ -1,0 +1,15 @@
+import { DatabaseSync } from 'node:sqlite';
+export const db = new DatabaseSync('media.db');
+const user = 'INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE';
+const post = 'REFERENCES posts(id) ON DELETE CASCADE';
+db.exec(`PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, name TEXT NOT NULL, bio TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id ${user});
+CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY, user_id ${user}, body TEXT NOT NULL, image TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, post_id INTEGER NOT NULL ${post}, user_id ${user}, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS likes(post_id INTEGER ${post}, user_id ${user}, PRIMARY KEY(post_id,user_id));
+CREATE TABLE IF NOT EXISTS followers(follower_id ${user}, followed_id ${user}, PRIMARY KEY(follower_id,followed_id));
+CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY, user_id ${user}, actor_id ${user}, type TEXT, post_id INTEGER ${post}, seen INTEGER DEFAULT 0);`);
+export const all = (sql, ...p) => db.prepare(sql).all(...p);
+export const get = (sql, ...p) => db.prepare(sql).get(...p);
+export const run = (sql, ...p) => db.prepare(sql).run(...p);
